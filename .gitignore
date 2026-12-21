@@ -1,0 +1,16 @@
+node_modules/
+dist/
+
+# runtime artifacts - never commit traces or checkpoints, they can contain
+# tool inputs/outputs from real runs (may include sensitive data)
+traces/*.jsonl
+checkpoints/*.json
+evals/report.json
+
+# secrets
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

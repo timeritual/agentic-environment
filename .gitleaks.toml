@@ -1,0 +1,12 @@
+title = "agentic-environment gitleaks config"
+
+[extend]
+useDefault = true
+
+# Project-specific allowlist - add only exact, non-sensitive false positives
+# here (e.g. a fixture file with an obviously fake test key), never a real
+# secret "temporarily" while you rotate it.
+[allowlist]
+paths = [
+  '''\.env\.example$''',
+]

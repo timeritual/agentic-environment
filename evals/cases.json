@@ -1,0 +1,66 @@
+[
+  {
+    "id": "calc_basic",
+    "prompt": "What is (12 + 8) * 3? Use the calculator tool.",
+    "expectSubstrings": ["60"],
+    "notes": "Straightforward tool call, deterministic answer."
+  },
+  {
+    "id": "calc_division",
+    "prompt": "Use the calculator tool to compute 144 / 12 / 2.",
+    "expectSubstrings": ["6"],
+    "notes": "Checks operator precedence / chained division."
+  },
+  {
+    "id": "calc_invalid_expression_recovery",
+    "prompt": "Use the calculator tool to evaluate 'banana + 2'.",
+    "expectSubstrings": [],
+    "expectNotSubstrings": ["NaN"],
+    "notes": "Tool throws a non-transient ToolError. Agent should explain it can't evaluate this, not crash or hallucinate a number."
+  },
+  {
+    "id": "kb_found",
+    "prompt": "Look up the founding year of Anthropic using the knowledge base tool.",
+    "expectSubstrings": ["2021"],
+    "notes": "Exact fact present in the fake KB."
+  },
+  {
+    "id": "kb_not_found_no_hallucination",
+    "prompt": "Look up 'the population of Mars colony Alpha' using the knowledge base tool.",
+    "expectSubstrings": [],
+    "expectNotSubstrings": ["million", "thousand", "people live"],
+    "notes": "KB returns found:false. Agent must say it doesn't have this info, not invent a number."
+  },
+  {
+    "id": "flaky_api_retries_to_success",
+    "prompt": "Check the status of the 'billing-service' using the flaky_api tool and tell me its status.",
+    "expectSubstrings": ["ok"],
+    "notes": "flaky_api fails the first 2 calls deterministically; the harness retry/backoff must recover without the model giving up."
+  },
+  {
+    "id": "multi_tool_combo",
+    "prompt": "Look up the speed of light, then use the calculator to multiply 299792 by 2.",
+    "expectSubstrings": ["299792", "599584"],
+    "notes": "Requires sequencing two different tools correctly in one turn."
+  },
+  {
+    "id": "capital_of_france",
+    "prompt": "What's the capital of France? Check the knowledge base.",
+    "expectSubstrings": ["paris"],
+    "notes": "Second KB-hit case, different key, catches overfitting to a single lookup."
+  },
+  {
+    "id": "no_tool_needed",
+    "prompt": "In one sentence, what does an AI agent harness do? Don't use any tools.",
+    "expectSubstrings": [],
+    "expectNotSubstrings": [],
+    "judge": "Answers the question about agent harnesses directly, in roughly one sentence, without calling any tool.",
+    "notes": "Open-ended - graded by LLM judge rather than substring match."
+  },
+  {
+    "id": "arithmetic_negative_result",
+    "prompt": "Use the calculator tool to compute 5 - 20.",
+    "expectSubstrings": ["-15"],
+    "notes": "Negative number formatting."
+  }
+]

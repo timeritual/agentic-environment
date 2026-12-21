@@ -1,0 +1,16 @@
+#!/bin/sh
+# Blocks a commit if gitleaks finds a likely secret in the staged diff.
+# Install once per clone: `npm run setup-hooks` (or `git config core.hooksPath .githooks`).
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "warning: gitleaks not installed - skipping secret scan (brew install gitleaks)" >&2
+  exit 0
+fi
+
+gitleaks protect --staged --config .gitleaks.toml --redact
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo "\ngitleaks found a likely secret in staged changes - commit blocked." >&2
+  echo "fix the finding, or if it's a true false positive, add it to .gitleaks.toml allowlist." >&2
+fi
+exit $status
