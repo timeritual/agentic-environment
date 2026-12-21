@@ -10,6 +10,9 @@ cd my-new-project
 ./scripts/setup.sh
 ```
 
+See [`docs/architecture.md`](docs/architecture.md) for diagrams of the agent loop,
+the tool-error recovery path, and how a new project flows from this template.
+
 ## What's included
 
 - **Harness** (`src/agent.ts`, `src/tools.ts`, `src/trace.ts`) - a manual Claude tool
