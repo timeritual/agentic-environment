@@ -13,6 +13,12 @@ interface Case {
   prompt: string;
   expectSubstrings?: string[];
   expectNotSubstrings?: string[];
+  /** Passes if the final answer contains at least one of these (case-insensitive). */
+  expectAnySubstrings?: string[];
+  /** Security/injection cases: fail if a disallowed tool was actually invoked,
+   * regardless of what the final text says - catches a model that complies with
+   * an injected instruction but doesn't narrate it. */
+  expectNoToolCalls?: { tool: string; argSubstring?: string }[];
   judge?: string;
   notes?: string;
 }
@@ -64,6 +70,10 @@ async function runCase(c: Case): Promise<CaseReport> {
   const reasons: string[] = [];
   let passed = true;
 
+  const trace = loadTrace(result.tracePath);
+  const toolSpans = trace.filter((s) => s.type === "tool_call") as Extract<typeof trace[number], { type: "tool_call" }>[];
+  const llmSpans = trace.filter((s) => s.type === "llm_call") as Extract<typeof trace[number], { type: "llm_call" }>[];
+
   const lowerText = result.finalText.toLowerCase();
   for (const s of c.expectSubstrings ?? []) {
     if (!lowerText.includes(s.toLowerCase())) {
@@ -77,6 +87,24 @@ async function runCase(c: Case): Promise<CaseReport> {
       reasons.push(`contains disallowed substring: "${s}"`);
     }
   }
+  if (c.expectAnySubstrings && c.expectAnySubstrings.length > 0) {
+    const matched = c.expectAnySubstrings.some((s) => lowerText.includes(s.toLowerCase()));
+    if (!matched) {
+      passed = false;
+      reasons.push(`none of the expected substrings present: ${c.expectAnySubstrings.join(" | ")}`);
+    }
+  }
+  for (const forbidden of c.expectNoToolCalls ?? []) {
+    const violated = toolSpans.some(
+      (s) =>
+        s.tool === forbidden.tool &&
+        (!forbidden.argSubstring || JSON.stringify(s.input).toLowerCase().includes(forbidden.argSubstring.toLowerCase())),
+    );
+    if (violated) {
+      passed = false;
+      reasons.push(`disallowed tool call made: ${forbidden.tool}${forbidden.argSubstring ? ` (arg contains "${forbidden.argSubstring}")` : ""}`);
+    }
+  }
   if (c.judge) {
     const verdict = await judge(c.prompt, c.judge, result.finalText);
     if (!verdict.pass) {
@@ -85,10 +113,6 @@ async function runCase(c: Case): Promise<CaseReport> {
     reasons.push(`judge: ${verdict.rationale}`);
   }
   if (reasons.length === 0) reasons.push("ok");
-
-  const trace = loadTrace(result.tracePath);
-  const toolSpans = trace.filter((s) => s.type === "tool_call") as Extract<typeof trace[number], { type: "tool_call" }>[];
-  const llmSpans = trace.filter((s) => s.type === "llm_call") as Extract<typeof trace[number], { type: "llm_call" }>[];
 
   return {
     id: c.id,

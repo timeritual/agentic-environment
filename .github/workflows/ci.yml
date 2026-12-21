@@ -28,6 +28,47 @@ jobs:
       - run: npm run typecheck
       - run: npm run audit
 
+  # Static analysis for code-level vulnerability patterns (injection, unsafe
+  # deserialization, hardcoded crypto, etc.) - catches classes of bug that
+  # `npm audit` (dependency CVEs) and gitleaks (secrets) don't.
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: semgrep/semgrep-action@v1
+        with:
+          config: p/default
+
+  # Dependency CVE scan (complements npm audit with a second source/engine)
+  # plus a CycloneDX SBOM artifact - "what's actually in this build" is a
+  # standing ask in any security review or incident response.
+  sbom-and-vuln-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
+      - name: Scan dependencies for known CVEs
+        uses: aquasecurity/trivy-action@0.29.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
   # Runs the eval suite against a live model - only on main, and only if
   # ANTHROPIC_API_KEY is configured as a repo secret, since it costs real
   # tokens on every push. Add the secret under Settings > Secrets to enable.
