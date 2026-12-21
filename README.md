@@ -4,6 +4,26 @@ Template repo: the standing starting point for building an agentic system -
 Spiral HQ, Spiralmynd, or any new project. Spin up a new repo from this template
 instead of rebuilding the harness each time.
 
+## What this is, at a high level
+
+A reusable starter kit for an LLM agent that uses tools - the plumbing every
+tool-using agent needs, built once instead of rebuilt per project. Three layers:
+
+1. **Harness** - lets the model call tools, survives crashes (checkpoints the
+   conversation to disk after every step so a run resumes instead of restarting),
+   and recovers from tool failures on its own (retries what's flaky, surfaces what's
+   actually broken as something the model can read and react to).
+2. **Evals** - automatically tests whether the agent does the right thing, including
+   cases that try to trick it with malicious instructions hidden inside data it
+   reads (prompt injection) and check, from the actual execution trace rather than
+   just what the agent *said*, whether it fell for it.
+3. **Security guardrails** - anything the agent runs executes inside an isolated,
+   locked-down container rather than directly on a machine, plus automated scans
+   (leaked secrets, vulnerable dependencies, risky code patterns) on every change.
+
+Clone it, swap in the real tools for whatever you're building, and you start with
+crash recovery, observability, and a security baseline already in place.
+
 ```bash
 gh repo create my-new-project --template timeritual/agentic-environment --private --clone
 cd my-new-project
